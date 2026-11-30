@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>射擊遊戲</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: #16213e; }
+        header h1 { color: #0ff; }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .btn-danger { background: #e94560; color: white; }
+        .btn-primary { background: #0f3460; color: #0ff; border: 1px solid #0ff; }
+        main { display: grid; grid-template-columns: 1fr 320px; gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
+        #game-area { position: relative; height: 600px; background: #0a0a1a; border: 2px solid #0ff; border-radius: 8px; overflow: hidden; cursor: crosshair; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #hud { position: absolute; top: 10px; left: 10px; font-size: 18px; text-shadow: 1px 1px 2px black; }
+        #score-display { position: absolute; top: 10px; right: 10px; font-size: 24px; color: #0ff; }
+        #rankings-panel { background: #16213e; border-radius: 8px; padding: 20px; }
+        #rankings-panel h2 { color: #0ff; margin-bottom: 15px; border-bottom: 1px solid #0f3460; padding-bottom: 10px; }
+        .rank-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #0a0a1a; font-size: 14px; }
+        .rank-item:first-child { color: #ffd700; }
+        .rank-item:nth-child(2) { color: #c0c0c0; }
+        .rank-item:nth-child(3) { color: #cd7f32; }
+        #match-info { background: #0f3460; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        #match-info h3 { color: #0ff; margin-bottom: 8px; }
+        .controls-hint { font-size: 12px; color: #888; margin-top: 10px; }
+        #start-screen { position: fixed; inset: 0; background: rgba(10,10,26,0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        #start-screen h2 { color: #0ff; margin-bottom: 30px; font-size: 32px; }
+        #start-screen button { padding: 15px 40px; font-size: 20px; margin: 10px; }
+        #dead-overlay { position: fixed; inset: 0; background: rgba(233,69,96,0.4); display: none; justify-content: center; align-items: center; z-index: 50; font-size: 48px; color: #fff; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <h2>🎯 射擊訓練場</h2>
+        <button class="btn-primary" onclick="startGame()">開始遊戲</button>
+        <p style="margin-top:20px;color:#888;">點擊敵人得分 | 被擊中會死亡</p>
+    </div>
+    <div id="dead-overlay">你死了！</div>
+
+    <header>
+        <h1>🎮 射擊遊戲</h1>
+        <div class="user-info">
+            <span id="username-display"></span>
+            <button class="btn-danger" onclick="logout()">登出</button>
+        </div>
+    </header>
+
+    <main>
+        <div>
+            <div id="game-area">
+                <canvas id="gameCanvas"></canvas>
+                <div id="hud">
+                    <div>Kills: <span id="kills-count">0</span></div>
+                    <div>Deaths: <span id="deaths-count">0</span></div>
+                </div>
+                <div id="score-display">Score: <span id="score">0</span></div>
+            </div>
+            <p class="controls-hint">控制：滑鼠移動瞄準 & 點擊射擊 | 按 R 重開遊戲</p>
+        </div>
+
+        <div id="rankings-panel">
+            <h2>🏆 本場排名</h2>
+            <div id="match-info">
+                <h3 id="match-name">Match #1</h3>
+                <div>你的成績</div>
+                <div style="font-size:24px;color:#0ff;margin:5px 0;"><span id="my-kills">0</span> 擊殺</div>
+                <div style="font-size:14px;color:#aaa;"><span id="my-deaths">0</span> 死亡</div>
+            </div>
+            <div id="rankings-list"></div>
+        </div>
+    </main>
+
+    <script src="/static/game.js"></script>
+    <script>
+        // Auth check on load
+        fetch('/api/current-user')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.username) { window.location.href = '/login'; return; }
+                document.getElementById('username-display').textContent = data.username;
+                startMatch();
+            });
+
+        async function logout() {
+            await fetch('/api/logout', {method: 'POST'});
+            window.location.href = '/login';
+        }
+
+        async function startMatch() {
+            const res = await fetch('/api/match/create', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: 'Match #' + Math.floor(Math.random()*9999)})
+            });
+            const data = await res.json();
+            window.matchId = data.match_id;
+            document.getElementById('match-name').textContent = data.name;
+            updateRankings();
+        }
+
+        async function updateRankings() {
+            const res = await fetch('/api/rankings');
+            const rankings = await res.json();
+            const list = document.getElementById('rankings-list');
+            list.innerHTML = rankings.map((r, i) =>
+                `<div class="rank-item">
+                    <span>${i+1}. ${r.username}</span>
+                    <span>Kills: ${r.kills} | Deaths: ${r.deaths}</span>
+                </div>`
+            ).join('');
+        }
+
+        async function syncStats() {
+            await fetch('/api/kills/add', {method: 'POST'});
+            await updateRankings();
+        }
+
+        function syncDie() {
+            fetch('/api/die', {method: 'POST'}).catch(()=>{});
+        }
+
+        // Integrate with game logic below...
+    </script>
+</body>
+</html>

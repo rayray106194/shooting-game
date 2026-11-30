@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shooting Game — Technical Presentation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a1a;
+            --bg-elevated: #111126;
+            --fg: #e8e8f0;
+            --fg-muted: #8888a0;
+            --accent: #00ffff;
+            --accent-dim: #00cccc;
+            --warn: #e94560;
+            --gold: #ffd700;
+            --card: #16213e;
+            --card-border: #0f3460;
+            --surface: #0f1424;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg: #f8f8fc;
+                --bg-elevated: #ffffff;
+                --fg: #1a1a2e;
+                --fg-muted: #666680;
+                --accent: #0088aa;
+                --accent-dim: #006688;
+                --warn: #cc3344;
+                --gold: #b88600;
+                --card: #f0f4fa;
+                --card-border: #d0d8e8;
+                --surface: #e8ecf4;
+            }
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .slide {
+            min-height: 100vh;
+            padding: 60px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .slide-header {
+            margin-bottom: 40px;
+        }
+
+        .slide-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+
+        h2 {
+            font-size: clamp(28px, 4vw, 40px);
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+
+        h3 {
+            font-size: clamp(20px, 2.5vw, 28px);
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        p, li {
+            font-size: clamp(16px, 2vw, 18px);
+            color: var(--fg-muted);
+            max-width: 80ch;
+        }
+
+        .lead {
+            color: var(--fg);
+            font-size: clamp(18px, 2.2vw, 22px);
+            font-weight: 500;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--surface);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: var(--accent);
+        }
+
+        pre {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--surface);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+
+        pre code { background: none; padding: 0; color: var(--fg); }
+
+        .grid {
+            display: grid;
+            gap: 24px;
+        }
+
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+        @media (max-width: 900px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 255, 255, 0.08);
+        }
+
+        .card-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--fg);
+            margin-bottom: 8px;
+        }
+
+        .card-desc {
+            font-size: 14px;
+            color: var(--fg-muted);
+            margin: 0;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+
+        .stat-label {
+            flex: 1;
+            color: var(--fg-muted);
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: var(--surface);
+            border-radius: 8px;
+            margin: 12px 0;
+        }
+
+        .flow-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+            width: 48px;
+            text-align: center;
+        }
+
+        .flow-content { flex: 1; }
+
+        .flow-title { font-weight: 600; color: var(--fg); margin-bottom: 4px; }
+        .flow-desc { color: var(--fg-muted); font-size: 14px; }
+
+        .nav {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            color: var(--fg);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-primary { background: rgba(0, 255, 255, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+        .badge-warn { background: rgba(233, 69, 96, 0.15); color: var(--warn); border: 1px solid var(--warn); }
+        .badge-gold { background: rgba(255, 215, 0, 0.15); color: var(--gold); border: 1px solid var(--gold); }
+
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--card-border), transparent);
+            margin: 32px 0;
+        }
+
+        .toc-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            transition: opacity 0.2s;
+        }
+
+        .toc-link:hover { opacity: 0.6; }
+
+        .toc { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 24px; }
+
+        .terminal {
+            background: #000;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+
+        .terminal .prompt { color: var(--accent); }
+        .terminal .output { color: #88cc88; }
+        .terminal .error { color: var(--warn); }
+
+        .arch-diagram {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .arch-layer {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .arch-box {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 16px 24px;
+            min-width: 180px;
+            text-align: center;
+            position: relative;
+        }
+
+        .arch-box::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 8px solid var(--accent);
+        }
+
+        .arch-box:last-child::after { display: none; }
+
+        .arch-title { font-weight: 600; color: var(--fg); margin-bottom: 8px; }
+        .arch-items { font-size: 13px; color: var(--fg-muted); text-align: left; }
+        .arch-items div { margin: 4px 0; }
+
+        @media (max-width: 700px) {
+            .arch-box::after { display: none; }
+            .arch-layer { flex-direction: column; align-items: center; }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<!-- SLIDE 1: Title -->
+<section class="slide">
+    <div class="slide-header">
+        <div class="slide-number">Shooting Game</div>
+        <h1>Real-time Browser Shooting Gallery</h1>
+        <p class="lead" style="margin-top: 24px; max-width: 60ch;">
+            A full-stack multiplayer shooting game built with vanilla JavaScript, Flask, and SQLite — featuring real-time leaderboards, session-based auth, and 60fps canvas rendering.
+        </p>
+        <div class="toc" style="margin-top: 32px;">
+            <a href="#overview" class="toc-link">01 Game Overview</a>
+            <a href="#mechanics" class="toc-link">02 Core Mechanics</a>
+            <a href="#architecture" class="toc-link">03 Architecture</a>
+            <a href="#frontend" class="toc-link">04 Frontend Deep-dive</a>
+            <a href="#backend" class="toc-link">05 Backend API</a>
+            <a href="#database" class="toc-link">06 Database Schema</a>
+            <a href="#deployment" class="toc-link">07 Running & Deploying</a>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 2: Game Overview -->
+<section class="slide" id="overview">
+    <div class="slide-header">
+        <div class="slide-number">01 / 07</div>
+        <h2>Game Overview</h2>
+    </div>
+
+    <div class="grid grid-3">
+        <div class="card">
+            <div class="card-icon">🎯</div>
+            <div class="card-title">Genre</div>
+            <p class="card-desc">Arcade shooting gallery — click moving targets to score. Simple, addictive, competitive.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">⚡</div>
+            <div class="card-title">Tech Stack</div>
+            <p class="card-desc">Vanilla JS (ES6+), HTML5 Canvas, Flask (Python), SQLite, bcrypt for passwords.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🏆</div>
+            <div class="card-title">Multiplayer</div>
+            <p class="card-desc">Shared match lobby with real-time rankings. Persistent stats per user per match.</p>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Key Features</h3>
+    <div class="grid grid-2" style="margin-top: 16px;">
+        <div class="card">
+            <div class="card-title">🎮 Gameplay</div>
+            <ul style="margin-top: 12px; padding-left: 20px; color: var(--fg-muted);">
+                <li>Mouse-aim + click to shoot</li>
+                <li>8 concurrent targets max, auto-spawn</li>
+                <li>Target lifetime ~2–3 seconds</li>
+                <li>5% miss → enemy counter-attack</li>
+                <li>10 deaths = game over</li>
+                <li>Press <kbd>R</kbd> to restart</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">📊 Social / Competitive</div>
+            <ul style="margin-top: 12px; padding-left: 20px; color: var(--fg-muted);">
+                <li>User registration & login</li>
+                <li>Session-based auth (Flask sessions)</li>
+                <li>Per-match leaderboards</li>
+                <li>Live kill/death sync to server</li>
+                <li>Persistent SQLite storage</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 3: Core Mechanics -->
+<section class="slide" id="mechanics">
+    <div class="slide-header">
+        <div class="slide-number">02 / 07</div>
+        <h2>Core Mechanics</h2>
+    </div>
+
+    <h3>Target System</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Spawning</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li>4 initial targets on game start</li>
+                <li>New target every ~800ms (setInterval)</li>
+                <li>Cap: 8 targets on screen</li>
+                <li>Random size: 20–35px radius</li>
+                <li>Random hue: 330–390° (red-pink)</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Movement & Lifetime</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li>Bounce off canvas edges</li>
+                <li>Velocity: 1–3 px/frame</li>
+                <li>Life: 120–180 frames (~2–3s at 60fps)</li>
+                <li>Auto-despawn when life ≤ 0</li>
+                <li>Pulse animation (subtle scale)</li>
+            </ul>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 32px;">Hit Detection & Scoring</h3>
+    <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-content">
+            <div class="flow-title">Click Event</div>
+            <div class="flow-desc">Canvas click → convert to canvas-local coordinates</div>
+        </div>
+    </div>
+    <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-content">
+            <div class="flow-title">Reverse Iteration</div>
+            <div class="flow-desc">Check targets back-to-front (top-most first)</div>
+        </div>
+    </div>
+    <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-content">
+            <div class="flow-title">Circular Collision</div>
+            <div class="flow-desc"><code>dx*dx + dy*dy ≤ radius*radius</code> — no sqrt needed</div>
+        </div>
+    </div>
+    <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-content">
+            <div class="flow-title">On Hit</div>
+            <div class="flow-desc">Remove target, <code>kills++</code>, score += 100, call <code>syncStats()</code></div>
+        </div>
+    </div>
+    <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-content">
+            <div class="flow-title">On Miss</div>
+            <div class="flow-desc">5% chance → <code>takeDamage()</code> (death + server sync)</div>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 24px;">Game Loop</h3>
+    <pre><code>function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();                    // subtle background grid
+    targets = targets.filter(t => t.life > 0);
+    targets.forEach(t => { t.update(); t.draw(); });
+    drawCrosshair();               // follows mouse
+    updateHUD();                   // kills, deaths, score
+    requestAnimationFrame(render);
+}
+render(); // 60fps</code></pre>
+</section>
+
+<!-- SLIDE 4: Architecture -->
+<section class="slide" id="architecture">
+    <div class="slide-header">
+        <div class="slide-number">03 / 07</div>
+        <h2>System Architecture</h2>
+    </div>
+
+    <div class="arch-diagram">
+        <div class="arch-layer">
+            <div class="arch-box">
+                <div class="arch-title">🌐 Browser (Client)</div>
+                <div class="arch-items">
+                    <div>static/index.html — UI shell</div>
+                    <div>static/game.js — game engine</div>
+                    <div>Canvas 2D API — rendering</div>
+                    <div>fetch() — REST API calls</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="arch-layer" style="margin-top: 8px;">
+            <div class="arch-box" style="border-color: var(--accent);">
+                <div class="arch-title" style="color: var(--accent);">HTTP / JSON</div>
+                <div class="arch-items">
+                    <div>REST endpoints under /api/*</div>
+                    <div>Session cookie for auth</div>
+                    <div>CORS enabled</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="arch-layer">
+            <div class="arch-box">
+                <div class="arch-title">🐍 Flask Server (server.py)</div>
+                <div class="arch-items">
+                    <div>/login, /game — page routes</div>
+                    <div>/api/register, /api/login</div>
+                    <div>/api/match/create</div>
+                    <div>/api/kills/add, /api/die</div>
+                    <div>/api/rankings, /api/current-user</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="arch-layer" style="margin-top: 8px;">
+            <div class="arch-box" style="border-color: var(--gold);">
+                <div class="arch-title" style="color: var(--gold);">💾 SQLite (shooting_game.db)</div>
+                <div class="arch-items">
+                    <div>users — id, username, password_hash</div>
+                    <div>matches — id, name, timestamps</div>
+                    <div>player_kills — match_id, user_id, kills, deaths</div>
+                    <div>WAL mode for concurrency</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Request Flow Examples</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Start Game</div>
+            <pre><code>GET  /game           → serve index.html
+GET  /static/game.js → game engine
+GET  /api/current-user → check auth
+POST /api/match/create → create match + session
+GET  /api/rankings   → load leaderboard</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">During Play</div>
+            <pre><code>click target
+    → POST /api/kills/add
+       (session has match_id)
+    → 200 {status: "ok"}
+
+miss (5%)
+    → POST /api/die
+    → 200 {status: "ok"}
+
+periodic
+    → GET /api/rankings
+    → update UI</code></pre>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 5: Frontend Deep-dive -->
+<section class="slide" id="frontend">
+    <div class="slide-header">
+        <div class="slide-number">04 / 07</div>
+        <h2>Frontend Deep-dive</h2>
+    </div>
+
+    <h3>File Structure</h3>
+    <pre><code>static/
+├── index.html    # 128 lines — UI, auth, match logic
+└── game.js       # 225 lines — game engine, rendering</code></pre>
+
+    <h3 style="margin-top: 24px;">index.html — Responsibilities</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Auth & Session</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li><code>fetch('/api/current-user')</code> on load</li>
+                <li>Redirect to <code>/login</code> if unauthed</li>
+                <li>Display username in header</li>
+                <li>Logout → <code>/api/logout</code> + redirect</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Match Management</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li><code>startMatch()</code> → POST /api/match/create</li>
+                <li>Stores <code>window.matchId</code></li>
+                <li>Updates match name in UI</li>
+                <li>Triggers <code>updateRankings()</code></li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Rankings UI</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li><code>updateRankings()</code> fetches <code>/api/rankings</code></li>
+                <li>Renders <code>.rank-item</code> list</li>
+                <li>Gold/silver/bronze colors for top 3</li>
+                <li>Called after every kill/death</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Stat Sync (Inline)</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li><code>syncStats()</code> → POST /api/kills/add</li>
+                <li><code>syncDie()</code> → POST /api/die</li>
+                <li>Overridden by game.js versions</li>
+                <li>Exposed on <code>window</code> for game.js</li>
+            </ul>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 24px;">game.js — Game Engine</h3>
+    <div class="stat-row">
+        <span class="stat-label">State Variables</span>
+        <span class="stat-value"><code>gameState, kills, deaths, targets[], mouseX/Y</code></span>
+    </div>
+    <div class="stat-row">
+        <span class="stat-label">Classes</span>
+        <span class="stat-value"><code>Target</code> (spawn, update, draw, hitTest)</span>
+    </div>
+    <div class="stat-row">
+        <span class="stat-label">Input</span>
+        <span class="stat-value"><code>mousemove</code> (aim), <code>click</code> (shoot), <code>keydown</code> (R=restart)</span>
+    </div>
+    <div class="stat-row">
+        <span class="stat-label">Loop</span>
+        <span class="stat-value"><code>requestAnimationFrame(render)</code> @ 60fps</span>
+    </div>
+    <div class="stat-row">
+        <span class="stat-label">Server Bridge</span>
+        <span class="stat-value"><code>window.syncStats, window.syncDie, window.startGame</code></span>
+    </div>
+
+    <h3 style="margin-top: 24px;">Key Implementation Details</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Canvas Resize</div>
+            <pre><code>function resize() {
+    const area = document.getElementById('game-area');
+    canvas.width = area.clientWidth;
+    canvas.height = area.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">Crosshair</div>
+            <pre><code>function drawCrosshair() {
+    ctx.strokeStyle = '#0ff';
+    ctx.lineWidth = 2;
+    ctx.moveTo(mouseX - 15, mouseY);
+    ctx.lineTo(mouseX + 15, mouseY);
+    ctx.moveTo(mouseX, mouseY - 15);
+    ctx.lineTo(mouseX, mouseY + 15);
+    ctx.arc(mouseX, mouseY, 8, 0, Math.PI * 2);
+    ctx.stroke();
+}</code></pre>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 6: Backend API -->
+<section class="slide" id="backend">
+    <div class="slide-header">
+        <div class="slide-number">05 / 07</div>
+        <h2>Backend API (Flask)</h2>
+    </div>
+
+    <h3>Endpoint Reference</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Auth</div>
+            <div class="stat-row"><span class="stat-label">POST /api/register</span><span class="stat-value">{username, password}</span></div>
+            <div class="stat-row"><span class="stat-label">POST /api/login</span><span class="stat-value">{username, password}</span></div>
+            <div class="stat-row"><span class="stat-label">POST /api/logout</span><span class="stat-value">—</span></div>
+            <div class="stat-row"><span class="stat-label">GET /api/current-user</span><span class="stat-value">{username, user_id}</span></div>
+        </div>
+        <div class="card">
+            <div class="card-title">Match & Stats</div>
+            <div class="stat-row"><span class="stat-label">POST /api/match/create</span><span class="stat-value">{name?} → {match_id, name}</span></div>
+            <div class="stat-row"><span class="stat-label">POST /api/kills/add</span><span class="stat-value">(uses session) → {status}</span></div>
+            <div class="stat-row"><span class="stat-label">POST /api/die</span><span class="stat-value">(uses session) → {status}</span></div>
+            <div class="stat-row"><span class="stat-label">GET /api/rankings</span><span class="stat-value">→ [{username, kills, deaths}]</span></div>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 24px;">Auth Middleware</h3>
+    <pre><code>@app.before_request
+def require_login():
+    if request.path in ['/api/register', '/api/login', '/api/logout']:
+        return
+    if request.path.startswith('/api/'):
+        if not session.get('user_id'):
+            return jsonify({'error': '未登入'}), 401</code></pre>
+
+    <h3 style="margin-top: 24px;">Critical Bug Fix</h3>
+    <div class="card" style="border-color: var(--warn);">
+        <div class="card-title" style="color: var(--warn);">⚠️ Session match_id Missing</div>
+        <p class="card-desc" style="color: var(--fg);">Original <code>/api/match/create</code> didn't store <code>match_id</code> in session, causing 500 errors on <code>/api/kills/add</code> and <code>/api/die</code>.</p>
+        <pre style="border-color: var(--warn);"><code># FIXED: Added this line in create_match()
+session['match_id'] = match_id  # Store for subsequent API calls</code></pre>
+    </div>
+
+    <h3 style="margin-top: 24px;">Password Handling</h3>
+    <pre><code>def hash_password(password):
+    return hashlib.sha256(password.encode()).hexdigest()
+
+# Login check
+if user['password_hash'] != hash_password(password):
+    return jsonify({'error': '帳號或密碼錯誤'}), 401</code></pre>
+    <p style="color: var(--fg-muted); font-size: 14px; margin-top: 8px;">
+        Note: Uses SHA-256 (not bcrypt like Node version). For production, upgrade to bcrypt/scrypt/argon2.
+    </p>
+</section>
+
+<!-- SLIDE 7: Database Schema -->
+<section class="slide" id="database">
+    <div class="slide-header">
+        <div class="slide-number">06 / 07</div>
+        <h2>Database Schema (SQLite)</h2>
+    </div>
+
+    <h3>Tables</h3>
+    <div class="grid grid-3">
+        <div class="card">
+            <div class="card-title">users</div>
+            <pre><code>id INTEGER PK AUTOINCREMENT
+username TEXT UNIQUE NOT NULL
+password_hash TEXT NOT NULL
+created_at TIMESTAMP DEFAULT NOW</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">matches</div>
+            <pre><code>id INTEGER PK AUTOINCREMENT
+name TEXT NOT NULL
+started_at TIMESTAMP DEFAULT NOW
+ended_at TIMESTAMP
+is_active INTEGER DEFAULT 1</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">player_kills</div>
+            <pre><code>id INTEGER PK AUTOINCREMENT
+match_id INTEGER FK → matches(id)
+user_id INTEGER FK → users(id)
+kills INTEGER DEFAULT 0
+deaths INTEGER DEFAULT 0</code></pre>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 24px;">Key Queries</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Create Match + Player Entry</div>
+            <pre><code>INSERT INTO matches (name) VALUES (?)
+-- returns match_id
+INSERT INTO player_kills (match_id, user_id, kills, deaths)
+VALUES (?, ?, 0, 0)</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">Increment Kill / Death</div>
+            <pre><code>UPDATE player_kills
+SET kills = kills + 1
+WHERE match_id = ? AND user_id = ?
+
+UPDATE player_kills
+SET deaths = deaths + 1
+WHERE match_id = ? AND user_id = ?</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">Rankings (Active Matches)</div>
+            <pre><code>SELECT u.username, pk.kills, pk.deaths, m.name
+FROM player_kills pk
+JOIN users u ON u.id = pk.user_id
+JOIN matches m ON m.id = pk.match_id
+WHERE m.is_active = 1
+ORDER BY pk.kills DESC, pk.deaths ASC
+LIMIT 20</code></pre>
+        </div>
+        <div class="card">
+            <div class="card-title">Per-Match Rankings</div>
+            <pre><code>SELECT u.username, pk.kills, pk.deaths, m.name
+FROM player_kills pk
+JOIN users u ON u.id = pk.user_id
+JOIN matches m ON m.id = pk.match_id
+WHERE m.id = ?
+ORDER BY pk.kills DESC, pk.deaths ASC</code></pre>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 24px;">Config</h3>
+    <pre><code>DB_PATH = 'shooting_game.db'
+conn = sqlite3.connect(DB_PATH)
+conn.row_factory = sqlite3.Row  # dict-like rows
+# WAL mode for better concurrency
+conn.execute('PRAGMA journal_mode = WAL')</code></pre>
+</section>
+
+<!-- SLIDE 8: Running & Deploying -->
+<section class="slide" id="deployment">
+    <div class="slide-header">
+        <div class="slide-number">07 / 07</div>
+        <h2>Running & Deploying</h2>
+    </div>
+
+    <h3>Local Development</h3>
+    <div class="terminal">
+        <div><span class="prompt">$</span> pip install flask</div>
+        <div><span class="prompt">$</span> python server.py</div>
+        <div class="output">🎮 射擊遊戲伺服器運行於 http://localhost:5000</div>
+        <div class="output">登入頁面: http://localhost:5000/login</div>
+        <div class="output">遊戲頁面: http://localhost:5000/game</div>
+    </div>
+
+    <h3 style="margin-top: 24px;">Project Structure</h3>
+    <pre><code>shooting-game/
+├── server.py              # Flask app (main entry)
+├── server.js              # Express alternative (unused)
+├── shooting_game.db       # SQLite database (auto-created)
+├── static/
+│   ├── index.html         # Game UI (served at /game)
+│   └── game.js            # Game engine (served at /static/game.js)
+├── public/                # Express static folder (unused)
+└── package.json           # Node deps (for Express version)</code></pre>
+
+    <h3 style="margin-top: 24px;">Production Checklist</h3>
+    <div class="grid grid-2">
+        <div class="card">
+            <div class="card-title">Security</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li>Use bcrypt/argon2 for passwords</li>
+                <li>Set secure session cookie flags</li>
+                <li>Add CSRF protection</li>
+                <li>Rate-limit auth endpoints</li>
+                <li>Use HTTPS in production</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Performance</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li>Enable gzip/compression</li>
+                <li>Add Cache-Control for static assets</li>
+                <li>Connection pooling for DB</li>
+                <li>Consider Redis for sessions</li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Deployment</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li>Gunicorn + Nginx (Linux)</li>
+                <li>Docker: <code>python:3.11-slim</code> base</li>
+                <li>Volume mount for SQLite file</li>
+                <li>Health check on <code>/api/current-user</code></li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-title">Monitoring</div>
+            <ul style="padding-left: 20px; color: var(--fg-muted); margin-top: 8px;">
+                <li>Structured logging (JSON)</li>
+                <li>Error tracking (Sentry)</li>
+                <li>Metrics: active matches, players, RPS</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Dockerfile Example</h3>
+    <pre><code>FROM python:3.11-slim
+WORKDIR /app
+COPY server.py .
+RUN pip install --no-cache-dir flask
+EXPOSE 5000
+VOLUME ["/app/data"]
+ENV DB_PATH=/app/data/shooting_game.db
+CMD ["python", "server.py"]</code></pre>
+
+    <p class="lead" style="margin-top: 32px; text-align: center;">
+        Thanks! 🎮 Questions?
+    </p>
+</section>
+
+<nav class="nav">
+    <button class="nav-btn" id="prevBtn" disabled>← Prev</button>
+    <button class="nav-btn" id="nextBtn">Next →</button>
+</nav>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    let current = 0;
+
+    function showSlide(n) {
+        slides.forEach((s, i) => s.classList.toggle('hidden', i !== n));
+        document.getElementById('prevBtn').disabled = n === 0;
+        document.getElementById('nextBtn').disabled = n === slides.length - 1;
+        window.location.hash = slides[n].id;
+    }
+
+    document.getElementById('nextBtn').onclick = () => {
+        if (current < slides.length - 1) showSlide(++current);
+    };
+    document.getElementById('prevBtn').onclick = () => {
+        if (current > 0) showSlide(--current);
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); document.getElementById('nextBtn').click(); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('prevBtn').click(); }
+        if (e.key === 'Home') showSlide(0);
+        if (e.key === 'End') showSlide(slides.length - 1);
+    });
+
+    // Deep link support
+    if (window.location.hash) {
+        const target = document.querySelector(window.location.hash);
+        if (target) {
+            current = Array.from(slides).indexOf(target);
+            showSlide(current);
+        }
+    }
+</script>
+</body>
+</html>

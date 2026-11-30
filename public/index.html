@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>射擊遊戲</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0a0a1a; color: #eee; min-height: 100vh; }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #16213e, #0f3460);
+            border-bottom: 2px solid #0ff;
+            box-shadow: 0 2px 20px rgba(0,255,255,0.2);
+        }
+        header h1 { color: #0ff; font-size: 24px; text-shadow: 0 0 10px #0ff; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-name { color: #ffd700; font-weight: bold; }
+        button { padding: 8px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .btn-logout { background: #e94560; color: white; }
+        .btn-logout:hover { background: #c73e54; transform: scale(1.05); }
+
+        /* Main layout */
+        main {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Game area */
+        #game-container { position: relative; }
+        #game-area {
+            position: relative;
+            height: 600px;
+            background: radial-gradient(ellipse at center, #0a1628 0%, #0a0a1a 100%);
+            border: 2px solid #0ff;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: crosshair;
+            box-shadow: 0 0 30px rgba(0,255,255,0.3);
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.7);
+            padding: 15px 20px;
+            border-radius: 8px;
+            border: 1px solid #0ff;
+        }
+        #hud div { margin: 5px 0; font-size: 16px; }
+        #hud span { color: #0ff; font-weight: bold; font-size: 20px; }
+
+        #score-display {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.7);
+            padding: 15px 25px;
+            border-radius: 8px;
+            border: 1px solid #ffd700;
+            font-size: 24px;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        /* Rankings panel */
+        #rankings-panel {
+            background: linear-gradient(135deg, #16213e, #0f3460);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #0f3460;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        #rankings-panel h2 {
+            color: #0ff;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #0f3460;
+            font-size: 20px;
+        }
+        #my-stats {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        #my-stats h3 { color: #ffd700; margin-bottom: 10px; }
+        #my-stats .stat-value { font-size: 32px; color: #0ff; font-weight: bold; }
+        #my-stats .stat-label { font-size: 14px; color: #888; }
+
+        .rank-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 5px;
+            border-bottom: 1px solid #0a0a1a;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .rank-item:hover { background: rgba(0,255,255,0.1); }
+        .rank-item:first-child { color: #ffd700; font-weight: bold; }
+        .rank-item:nth-child(2) { color: #c0c0c0; }
+        .rank-item:nth-child(3) { color: #cd7f32; }
+        .rank-pos { width: 30px; }
+        .rank-name { flex: 1; }
+        .rank-score { color: #0ff; }
+
+        /* Start screen */
+        #start-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(10,10,26,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        #start-screen h2 {
+            color: #0ff;
+            margin-bottom: 10px;
+            font-size: 48px;
+            text-shadow: 0 0 20px #0ff, 0 0 40px #0ff;
+        }
+        #start-screen p { color: #888; margin-bottom: 30px; font-size: 18px; }
+        #start-screen button {
+            padding: 18px 50px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #0ff, #0f3460);
+            color: #000;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(0,255,255,0.5);
+        }
+        #start-screen button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 40px rgba(0,255,255,0.8);
+        }
+        .controls-hint {
+            margin-top: 30px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Death overlay */
+        #dead-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(233,69,96,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            flex-direction: column;
+        }
+        #dead-overlay.show { display: flex; }
+        #dead-overlay h2 {
+            font-size: 64px;
+            color: #fff;
+            text-shadow: 0 0 20px #e94560;
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+        #dead-overlay p { font-size: 24px; margin-top: 20px; color: #ffd700; }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        /* Match info */
+        #match-info {
+            background: rgba(0,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 14px;
+            color: #888;
+        }
+        #match-info span { color: #0ff; }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h2>🎯 射擊訓練場</h2>
+        <p>點擊敵人得分 | 被擊中 10 次後遊戲結束</p>
+        <button onclick="startGame()">開始遊戲</button>
+        <div class="controls-hint">控制：滑鼠移動瞄準 & 點擊射擊 | 按 R 重開遊戲</div>
+    </div>
+
+    <!-- Death Overlay -->
+    <div id="dead-overlay">
+        <h2>💀 你死了！</h2>
+        <p>最終擊殺數: <span id="final-kills">0</span></p>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <h1>🎮 射擊遊戲</h1>
+        <div class="user-info">
+            <span class="user-name" id="username-display"></span>
+            <button class="btn-logout" onclick="logout()">登出</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <div id="game-container">
+            <div id="game-area">
+                <canvas id="gameCanvas"></canvas>
+                <div id="hud">
+                    <div>Kills: <span id="kills-count">0</span></div>
+                    <div>Deaths: <span id="deaths-count">0</span>/<span id="max-deaths">10</span></div>
+                </div>
+                <div id="score-display">Score: <span id="score">0</span></div>
+            </div>
+        </div>
+
+        <div id="rankings-panel">
+            <h2>🏆 排名榜</h2>
+            <div id="match-info">
+                Match ID: <span id="match-id-display">-</span>
+            </div>
+            <div id="my-stats">
+                <h3>你的成績</h3>
+                <div class="stat-value" id="my-kills">0</div>
+                <div class="stat-label">擊殺數</div>
+                <div style="margin-top:10px;font-size:14px;color:#aaa;">
+                    死亡: <span id="my-deaths" style="color:#e94560;">0</span>
+                </div>
+            </div>
+            <div id="rankings-list"></div>
+        </div>
+    </main>
+
+    <script>
+        // Session management
+        const sessionId = getCookie('sessionId') || generateSessionId();
+        setCookie('sessionId', sessionId, 1);
+
+        let state = {
+            username: null,
+            userId: null,
+            matchId: null,
+            kills: 0,
+            deaths: 0,
+            score: 0,
+            maxDeaths: 10
+        };
+
+        function getCookie(name) {
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? match[2] : null;
+        }
+
+        function setCookie(name, value, days) {
+            const expires = new Date(Date.now() + days * 86400000).toUTCString();
+            document.cookie = `${name}=${value}; expires=${expires}; path=/`;
+        }
+
+        function generateSessionId() {
+            return Math.random().toString(36).substring(2) + Date.now().toString(36);
+        }
+
+        // Init
+        async function init() {
+            try {
+                const res = await fetch('/api/me', {
+                    headers: { 'x-session-id': sessionId }
+                });
+                if (!res.ok) throw new Error('Not logged in');
+                const data = await res.json();
+                state.username = data.username;
+                state.userId = data.userId;
+                document.getElementById('username-display').textContent = data.username;
+                await createMatch();
+                loadRankings();
+            } catch (e) {
+                window.location.href = '/login';
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST', headers: { 'x-session-id': sessionId } });
+            deleteCookie('sessionId');
+            window.location.href = '/login';
+        }
+
+        function deleteCookie(name) {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/`;
+        }
+
+        async function createMatch() {
+            const res = await fetch('/api/match/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-session-id': sessionId },
+                body: JSON.stringify({ name: `Match #${Math.floor(Math.random()*9999)}` })
+            });
+            const data = await res.json();
+            state.matchId = data.match_id;
+            document.getElementById('match-id-display').textContent = data.match_id;
+        }
+
+        async function syncKill() {
+            if (!state.matchId) return;
+            await fetch('/api/kills/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-session-id': sessionId },
+                body: JSON.stringify({ match_id: state.matchId })
+            });
+            updateUI();
+            loadRankings();
+        }
+
+        async function syncDeath() {
+            if (!state.matchId) return;
+            await fetch('/api/die', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-session-id': sessionId },
+                body: JSON.stringify({ match_id: state.matchId })
+            });
+        }
+
+        async function loadRankings() {
+            if (!state.matchId) return;
+            const res = await fetch(`/api/rankings/${state.matchId}`, {
+                headers: { 'x-session-id': sessionId }
+            });
+            const data = await res.json();
+            renderRankings(data);
+        }
+
+        function renderRankings(rankings) {
+            const list = document.getElementById('rankings-list');
+            list.innerHTML = rankings.map((r, i) => `
+                <div class="rank-item">
+                    <span class="rank-pos">#${i + 1}</span>
+                    <span class="rank-name">${r.username}${r.user_id === ${state.userId} ? ' (你)' : ''}</span>
+                    <span class="rank-score">${r.kills} kills</span>
+                </div>
+            `).join('');
+        }
+
+        function updateUI() {
+            document.getElementById('kills-count').textContent = state.kills;
+            document.getElementById('deaths-count').textContent = state.deaths;
+            document.getElementById('score').textContent = state.score;
+            document.getElementById('my-kills').textContent = state.kills;
+            document.getElementById('my-deaths').textContent = state.deaths;
+        }
+
+        window.startGame = startGame;
+        window.logout = logout;
+
+        init();
+    </script>
+    <script src="game.js"></script>
+</body>
+</html>
